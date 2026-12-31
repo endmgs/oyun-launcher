@@ -20,6 +20,7 @@ namespace EndmgsLauncher
     {
         public LauncherSurumu launcher { get; set; }
         public List<Oyun> oyunlar { get; set; }
+        public SosyalAyar sosyal { get; set; }
     }
 
     public class LauncherSurumu
@@ -78,6 +79,7 @@ namespace EndmgsLauncher
         // Kaldirilan oyunun oynama suresi kaybolmasin.
         public Dictionary<string, double> eskiSureler { get; set; }
         public bool kurulumSoruldu { get; set; }
+        public bool oyunuGizle { get; set; }       // arkadaslar ne oynadigimi gormesin
         public bool oynaTemaRenginde { get; set; } // kapaliyken Oyna dugmesi yesil
         public string tema { get; set; }           // hazir tema adi ya da #RRGGBB, bossa ilk tema
 

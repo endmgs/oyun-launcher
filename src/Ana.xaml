@@ -204,6 +204,53 @@
       </Setter>
     </Style>
 
+    <Style TargetType="TextBox">
+      <Setter Property="Foreground" Value="{DynamicResource Yazi}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource Yazi}"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource Vurgu}"/>
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="b" Background="{DynamicResource Liste}" BorderBrush="{DynamicResource Golge}" BorderThickness="1,1,0,0">
+              <Border x:Name="ic" BorderBrush="{DynamicResource Isik}" BorderThickness="0,0,1,1">
+                <ScrollViewer x:Name="PART_ContentHost" Margin="7,0" VerticalAlignment="Center"/>
+              </Border>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Vurgu}"/>
+                <Setter TargetName="ic" Property="BorderBrush" Value="{DynamicResource Vurgu}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- yazi gibi duran dugme -->
+    <Style x:Key="Baglanti" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Soluk}"/>
+      <Setter Property="FontFamily" Value="Tahoma"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Odak}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button"><Border Background="Transparent" Padding="4,2"><ContentPresenter VerticalAlignment="Center"/></Border></ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Vurgu}"/></Trigger></Style.Triggers>
+    </Style>
+
+    <!-- arkadas satirinin uzerine gelince beliren dugme -->
+    <Style x:Key="SatirTusu" TargetType="Button" BasedOn="{StaticResource Duz}">
+      <Setter Property="Opacity" Value="0"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=DockPanel}}" Value="True"><Setter Property="Opacity" Value="1"/></DataTrigger>
+        <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=DockPanel}}" Value="True"><Setter Property="Opacity" Value="1"/></DataTrigger>
+      </Style.Triggers>
+    </Style>
+
     <Style x:Key="ListeOgesi" TargetType="ListBoxItem">
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Odak}"/>
@@ -313,9 +360,17 @@
           <TextBlock Text="endmgs" FontSize="23" FontWeight="SemiBold" Margin="11,-4,0,0" VerticalAlignment="Center"/>
         </StackPanel>
         <Button x:Name="KutuphaneTusu" Style="{StaticResource Sekme}" Content="KÜTÜPHANE" Tag="acik"/>
+        <Button x:Name="ArkadasTusu" Style="{StaticResource Sekme}" Content="ARKADAŞLAR" Visibility="Collapsed"/>
         <Button x:Name="AyarTusu" Style="{StaticResource Sekme}" Content="AYARLAR"/>
       </DockPanel>
     </Border>
+    <Button x:Name="BenTusu" Grid.Column="1" Style="{StaticResource Baglanti}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,112,0"
+            WindowChrome.IsHitTestVisibleInChrome="True" Visibility="Collapsed">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock x:Name="BenAdi" VerticalAlignment="Center" FontSize="13" Margin="0,0,9,0"/>
+        <Border x:Name="BenResim" Width="28" Height="28" Background="{DynamicResource Liste}"/>
+      </StackPanel>
+    </Button>
     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,9,0">
       <Button x:Name="Kucult" Style="{StaticResource PencereTusu}" Content="&#xE921;" AutomationProperties.Name="Simge durumuna küçült"/>
       <Button x:Name="Buyut" Style="{StaticResource PencereTusu}" Content="&#xE922;" AutomationProperties.Name="Ekranı kapla"/>
@@ -424,6 +479,61 @@
             <Button x:Name="TekrarTusu" Content="Tekrar dene" Style="{StaticResource Duz}" HorizontalAlignment="Center" Margin="0,18,0,0" Visibility="Collapsed"/>
           </StackPanel>
 
+          <!-- arkadaslar -->
+          <Border x:Name="ArkadasSayfasi" Background="{DynamicResource Sayfa}" Visibility="Collapsed">
+            <Grid>
+              <!-- giris yapilmamis -->
+              <StackPanel x:Name="GirisKutusu" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440">
+                <TextBlock Text="Arkadaşların ne oynuyor?" FontSize="28" FontWeight="Bold" TextAlignment="Center"/>
+                <TextBlock Text="Giriş yap, arkadaşlarını ekle; kim çevrimiçi, hangi oyunda gör. Oyunları indirmek ve oynamak için giriş gerekmez."
+                           TextWrapping="Wrap" TextAlignment="Center" LineHeight="22" Margin="0,10,0,22"/>
+                <Button x:Name="GirisTusu" Style="{StaticResource Buyuk}" Content="Discord ile giriş yap" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="GirisYazisi" TextWrapping="Wrap" TextAlignment="Center" Margin="0,16,0,0" AutomationProperties.LiveSetting="Polite"/>
+                <Button x:Name="GizlilikTusu" Style="{StaticResource Baglanti}" Content="Hangi bilgiler saklanıyor?" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+              </StackPanel>
+
+              <!-- ilk giris: kullanici adi -->
+              <StackPanel x:Name="AdKutusu" VerticalAlignment="Center" HorizontalAlignment="Center" Width="360" Visibility="Collapsed">
+                <TextBlock Text="Kullanıcı adını seç" FontSize="28" FontWeight="Bold" TextAlignment="Center"/>
+                <TextBlock Text="Arkadaşların seni bu adla bulur. 3-20 karakter; a-z, 0-9 ve _ kullanabilirsin. Sonradan değiştirilemez."
+                           TextWrapping="Wrap" TextAlignment="Center" LineHeight="22" Margin="0,10,0,20"/>
+                <TextBox x:Name="AdGirdi" MaxLength="20" Height="36" FontSize="16" AutomationProperties.Name="Kullanıcı adı"/>
+                <TextBlock x:Name="AdHata" Foreground="{DynamicResource Vurgu}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.LiveSetting="Assertive"/>
+                <Button x:Name="AdKaydet" Style="{StaticResource Buyuk}" Content="Devam et" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+              </StackPanel>
+
+              <ScrollViewer x:Name="ArkadasAna" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
+                <Grid Margin="32,26,32,32">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="28"/>
+                    <ColumnDefinition Width="296"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Arkadaşlar" FontSize="32" FontWeight="Bold" Margin="0,0,0,18"/>
+                    <TextBlock x:Name="ArkadasBaglanti" Text="Arkadaşlık sunucusuna ulaşılamıyor. Bağlanınca liste kendiliğinden yenilenecek."
+                               Foreground="{DynamicResource Vurgu}" TextWrapping="Wrap" Margin="0,0,0,16" Visibility="Collapsed"/>
+                    <StackPanel x:Name="ArkadasListesi"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <Border Background="{DynamicResource Panel}" Padding="16,14,16,16">
+                      <StackPanel>
+                        <DockPanel Style="{StaticResource BaslikSatiri}"><TextBlock Text="Arkadaş ekle" Style="{StaticResource AltBaslik}"/><Rectangle Style="{StaticResource AltCizgi}"/></DockPanel>
+                        <DockPanel>
+                          <Button x:Name="EkleTusu" DockPanel.Dock="Right" Style="{StaticResource Duz}" Content="Ekle" Margin="6,0,0,0"/>
+                          <TextBox x:Name="EkleGirdi" MaxLength="20" AutomationProperties.Name="Arkadaşının kullanıcı adı"/>
+                        </DockPanel>
+                        <TextBlock x:Name="EkleYazisi" Text="Arkadaşının kullanıcı adını yaz." Foreground="{DynamicResource Soluk}" FontSize="13" TextWrapping="Wrap"
+                                   Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
+                      </StackPanel>
+                    </Border>
+                    <StackPanel x:Name="IstekListesi"/>
+                  </StackPanel>
+                </Grid>
+              </ScrollViewer>
+            </Grid>
+          </Border>
+
           <!-- ayarlar -->
           <Border x:Name="AyarSayfasi" Background="{DynamicResource Sayfa}" Visibility="Collapsed">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -440,6 +550,15 @@
                 <StackPanel Orientation="Horizontal">
                   <Button x:Name="KutuphaneSec" Content="Klasörü değiştir" Style="{StaticResource Duz}"/>
                   <Button x:Name="KutuphaneAc" Content="Klasörü aç" Style="{StaticResource Duz}" Margin="8,0,0,0"/>
+                </StackPanel>
+                <StackPanel x:Name="HesapBolumu" Visibility="Collapsed">
+                  <DockPanel Style="{StaticResource BaslikSatiri}" Margin="0,30,0,12"><TextBlock Text="Arkadaşlık hesabı" Style="{StaticResource AltBaslik}"/><Rectangle Style="{StaticResource AltCizgi}"/></DockPanel>
+                  <TextBlock x:Name="HesapYazisi" TextWrapping="Wrap"/>
+                  <CheckBox x:Name="OyunuGoster" Content="Arkadaşlarım hangi oyunu oynadığımı görsün" HorizontalAlignment="Left" Margin="0,12,0,14"/>
+                  <StackPanel Orientation="Horizontal">
+                    <Button x:Name="CikisTusu" Content="Çıkış yap" Style="{StaticResource Duz}"/>
+                    <Button x:Name="HesapSilTusu" Content="Hesabımı sil" Style="{StaticResource Duz}" Margin="8,0,0,0"/>
+                  </StackPanel>
                 </StackPanel>
                 <DockPanel Style="{StaticResource BaslikSatiri}" Margin="0,30,0,12"><TextBlock Text="Launcher" Style="{StaticResource AltBaslik}"/><Rectangle Style="{StaticResource AltCizgi}"/></DockPanel>
                 <TextBlock x:Name="SurumYazisi" TextWrapping="Wrap" Margin="0,0,0,14"/>
@@ -480,7 +599,10 @@
         <TextBlock x:Name="AltIndirme" Style="{StaticResource Etiket}" Text="Süren indirme yok"/>
         <ProgressBar x:Name="AltCubuk" Width="150" Height="13" Margin="10,1,0,0" Visibility="Collapsed"/>
       </StackPanel>
-      <TextBlock x:Name="AltSurum" Grid.Column="2" Style="{StaticResource Etiket}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <Button x:Name="AltArkadas" Style="{StaticResource Baglanti}" Margin="0,0,18,0" Visibility="Collapsed"/>
+        <TextBlock x:Name="AltSurum" Style="{StaticResource Etiket}" VerticalAlignment="Center"/>
+      </StackPanel>
     </Grid>
 
     <!-- buyuk goruntu -->

@@ -38,6 +38,10 @@ python araclar/yayinla.py launcher
 
 Oyuncular launcher'ı açtığında güncelleme şeridini görür.
 
+## Arkadaşlık
+
+Oyuncular Discord ile giriş yapıp birbirini ekleyebilir, kimin çevrimiçi olduğunu ve ne oynadığını görebilir. Giriş isteğe bağlıdır. Sunucu tarafı Supabase'dedir: kurulumu [sunucu/KURULUM.md](sunucu/KURULUM.md), kuralları `sunucu/kurulum.sql`, saklanan bilgiler [GIZLILIK.md](GIZLILIK.md) içinde. `katalog.json` içinde `sosyal` bölümü yoksa özellik tamamen gizlidir.
+
 ## Geliştirme
 
 ```powershell
@@ -51,5 +55,7 @@ powershell -ExecutionPolicy Bypass -File testler\calistir.ps1
 Görünüm `src/Ana.xaml` içindedir: çerçeve 2009 Steam'i, oyun sayfası 2019 Steam kütüphanesi gibi. Renklerin hepsi `src/Tema.cs` içinden gelir; hazır temalar oradaki listede birer satırdır (çerçeve rengi, vurgu rengi). Logo `src/Logo.cs` içinde çizilir, değiştirince `araclar\ikon.ps1` ile simgeyi yeniden üretip derle.
 
 Derleme Windows'un içindeki C# derleyicisini kullanır. O derleyici C# 5'te kaldığı için `$"..."` ve `?.` gibi yeni yazımlar çalışmaz. Testler ve yayınlama betiği Python ister, yayınlama için ayrıca `gh` ile GitHub'a giriş yapılmış olmalı.
+
+`testler/sahte_supabase.py` arkadaşlık sunucusunun yerine geçer. Yanına PostgreSQL verilirse (`supabase_taklidi.sql`, sonra `kurulum.sql` yüklenmiş) gerçek kurallarla çalışır.
 
 Ayrı bir veri klasörü ve katalogla denemek için: `EndmgsLauncher.exe --veri C:\deneme --katalog http://127.0.0.1:8000/katalog.json`

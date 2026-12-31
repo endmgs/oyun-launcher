@@ -18,7 +18,7 @@ using System.Windows.Media.Imaging;
 
 namespace EndmgsLauncher
 {
-    public class Pencere
+    public partial class Pencere
     {
         class Inis
         {
@@ -88,13 +88,13 @@ namespace EndmgsLauncher
             };
 
             Bul<ListBox>("Liste").SelectionChanged += delegate { SecimDegisti(); };
-            Bul<ListBox>("Liste").PreviewMouseLeftButtonUp += delegate { AyarlariGoster(false); };
+            Bul<ListBox>("Liste").PreviewMouseLeftButtonUp += delegate { SayfaAc("kutuphane"); };
             Tus("AnaTus").Click += delegate { AnaTusaBasildi(); };
             Tus("KlasorTusu").Click += delegate { var k = cekirdek.Kurulu(secili.id); if (k != null) KlasorAc(k.klasor); };
             Tus("KisayolTusu").Click += delegate { OyunKisayolu(); };
             Tus("KaldirTusu").Click += delegate { KaldirSor(); };
             Tus("TekrarTusu").Click += delegate { Yenile(); };
-            Tus("KutuphaneTusu").Click += delegate { AyarlariGoster(false); };
+            Tus("KutuphaneTusu").Click += delegate { SayfaAc("kutuphane"); };
             Tus("OzelRenkTusu").Click += delegate { OzelRenkSec(); };
             var oynaRengi = Bul<CheckBox>("OynaTemaRenginde");
             oynaRengi.IsChecked = cekirdek.Durum.oynaTemaRenginde;
@@ -106,7 +106,7 @@ namespace EndmgsLauncher
             };
             oynaRengi.Checked += oynaRengiDegisti;
             oynaRengi.Unchecked += oynaRengiDegisti;
-            Tus("AyarTusu").Click += delegate { AyarlariGoster(true); };
+            Tus("AyarTusu").Click += delegate { SayfaAc("ayarlar"); };
             Tus("KutuphaneSec").Click += delegate { KutuphaneDegistir(); };
             Tus("KutuphaneAc").Click += delegate { Directory.CreateDirectory(cekirdek.Kutuphane); KlasorAc(cekirdek.Kutuphane); };
             Tus("DenetleTusu").Click += delegate { Denetle(); };
@@ -129,6 +129,7 @@ namespace EndmgsLauncher
                 }
                 else if (e.Key == Key.F5) Yenile();
             };
+            SosyalKur();
             W.Closing += Kapaniyor;
             W.Loaded += delegate { Yenile(); };
             Goster(Bul<ScrollViewer>("Sayfa"), false);
@@ -167,6 +168,8 @@ namespace EndmgsLauncher
             }
 
             katalog = yeni;
+            sosyal.Ayarla(yeni.sosyal);
+            YoklaSimdi();
             Goster(Bul<StackPanel>("BosDurum"), false);
             Goster(Bul<ScrollViewer>("Sayfa"), true);
             ListeyiDoldur();
@@ -513,6 +516,7 @@ namespace EndmgsLauncher
                 p.EnableRaisingEvents = true;
                 p.Exited += delegate { W.Dispatcher.BeginInvoke(new Action(() => OyunKapandi(o.id, a))); };
                 if (p.HasExited) OyunKapandi(o.id, a);
+                else YoklaSimdi();
             }
             catch (LauncherHatasi e) { hatalar[o.id] = e.Message; }
             DurumuCiz();
@@ -525,6 +529,7 @@ namespace EndmgsLauncher
             acik.Remove(id);
             cekirdek.SureEkle(id, (DateTime.UtcNow - a.Baslangic).TotalSeconds);
             DurumuCiz();
+            YoklaSimdi();
         }
 
         async void KaldirSor()
@@ -588,12 +593,14 @@ namespace EndmgsLauncher
 
         // ---- ayarlar ve launcher'in kendisi ---------------------------------------------------
 
-        void AyarlariGoster(bool ac)
+        void SayfaAc(string ad)
         {
-            Goster(Bul<Border>("AyarSayfasi"), ac);
-            Tus("AyarTusu").Tag = ac ? "acik" : null;
-            Tus("KutuphaneTusu").Tag = ac ? null : "acik";
-            if (!ac) return;
+            Goster(Bul<Border>("AyarSayfasi"), ad == "ayarlar");
+            Goster(Bul<Border>("ArkadasSayfasi"), ad == "arkadaslar");
+            Tus("KutuphaneTusu").Tag = ad == "kutuphane" ? "acik" : null;
+            Tus("ArkadasTusu").Tag = ad == "arkadaslar" ? "acik" : null;
+            Tus("AyarTusu").Tag = ad == "ayarlar" ? "acik" : null;
+            if (ad != "ayarlar") return;
             Yazi("KutuphaneYolu").Text = cekirdek.Kutuphane;
             Yazi("SurumYazisi").Text = "Sürüm " + Program.Surum;
             Goster(Tus("KurTusuAyar"), !Kurulum.KuruluYerdenCalisiyor);
@@ -737,6 +744,7 @@ namespace EndmgsLauncher
             if (inenId != null) { e.Cancel = true; return; }
             foreach (var a in acik) cekirdek.SureEkle(a.Key, (DateTime.UtcNow - a.Value.Baslangic).TotalSeconds);
             acik.Clear();
+            SosyalKapat();
         }
     }
 }

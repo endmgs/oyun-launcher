@@ -11,8 +11,9 @@ using EndmgsLauncher;
 static class Testler
 {
     static int gecti, kaldi;
+    static readonly System.Diagnostics.Stopwatch sayac = System.Diagnostics.Stopwatch.StartNew();
     static string kok, site, taban;
-    static void Bak(string ad, bool ok) { if (ok) gecti++; else kaldi++; Console.WriteLine((ok ? "GECTI  " : "KALDI  ") + ad); }
+    static void Bak(string ad, bool ok) { if (ok) gecti++; else kaldi++; Console.WriteLine((ok ? "GECTI  " : "KALDI  ") + ad + (sayac.ElapsedMilliseconds > 2000 ? "  (" + sayac.ElapsedMilliseconds / 1000 + " sn)" : "")); sayac.Restart(); }
     static string Hata(Action a)
     {
         try { a(); return null; }
@@ -62,6 +63,60 @@ static class Testler
         Bak("renk cevrimi geri donuyor", ayni);
         Bak("tema kaydi geri okunur, bozuksa ilk tema", Tema.Bul(Tema.Ozel(Colors.Teal).Id).Vurgu == Tema.Ozel(Colors.Teal).Vurgu
             && Tema.Bul("mor").Id == "mor" && Tema.Bul(null) == Tema.Hazir[0] && Tema.Bul("#bozuk") == Tema.Hazir[0] && Tema.Bul("yok") == Tema.Hazir[0]);
+    }
+
+    static string Al(string url) { using (var w = new System.Net.WebClient { Encoding = System.Text.Encoding.UTF8 }) return w.DownloadString(url); }
+
+    static void SosyalTestleri(string sunucu)
+    {
+        var ayar = new SosyalAyar { url = sunucu, anahtar = "sb_publishable_deneme" };
+        Bak("sosyal ayar: yalniz supabase.co ya da bu bilgisayar", Sosyal.GecerliAyar(ayar) && Sosyal.GecerliAyar(new SosyalAyar { url = "https://abc.supabase.co", anahtar = "x" })
+            && !Sosyal.GecerliAyar(new SosyalAyar { url = "http://abc.supabase.co", anahtar = "x" }) && !Sosyal.GecerliAyar(new SosyalAyar { url = "https://supabase.co.kotu.com", anahtar = "x" })
+            && !Sosyal.GecerliAyar(new SosyalAyar { url = "https://abc.supabase.co" }) && !Sosyal.GecerliAyar(null));
+        string veri = Path.Combine(kok, "sosyal"); Directory.CreateDirectory(veri);
+        var s = new Sosyal(veri); s.Ayarla(ayar);
+        Action<string> tarayici = u => ThreadPool.QueueUserWorkItem(_ => { try { Al(u); } catch (Exception) { } });
+        Bak("giris yokken cagri reddedilir", (Hata(() => s.Yokla(null).Wait()) ?? "").StartsWith("OturumBitti"));
+
+        Al(sunucu + "/test/reddet");
+        Bak("discord'da izin verilmezse", (Hata(() => s.Giris(tarayici, CancellationToken.None).Wait()) ?? "").Contains("izin vermen") && !s.GirisVar);
+        var iptal = new CancellationTokenSource(300);
+        Bak("giris iptal edilir, kapi bosalir", (Hata(() => s.Giris(u => { }, iptal.Token).Wait()) ?? "").Contains("Cancel") && !s.GirisVar);
+        // Tarayicilar once bos baglanti acar; giris bunlara takilmamali.
+        s.Giris(u => ThreadPool.QueueUserWorkItem(_ => {
+            int kapi = new Uri(Uri.UnescapeDataString(u.Substring(u.IndexOf("redirect_to=") + 12).Split('&')[0])).Port;
+            var bos = new System.Net.Sockets.TcpClient("127.0.0.1", kapi);
+            try { Al("http://127.0.0.1:" + kapi + "/favicon.ico"); } catch (System.Net.WebException) { }
+            tarayici(u);
+        }), CancellationToken.None).Wait();
+        Bak("discord girisi (PKCE)", s.GirisVar);
+        var y = s.Yokla("deneme-oyun").Result;
+        Bak("yoklama okunur", y.ben.ad == "deneme" && y.arkadaslar.Count == 1 && y.arkadaslar[0].ad == "ayşe" && y.arkadaslar[0].oyun == "deneme-oyun" && y.gelen.Count == 0);
+        Bak("sunucunun mesaji oyuncuya gider", Hata(() => s.Cagir("istek_gonder", new { p_ad = "x" }).Wait()) == "SosyalHata: Bu adda bir oyuncu bulunamadı.");
+
+        string dosya = Path.Combine(veri, "oturum.dat");
+        Bak("oturum dosyasi sifreli", !System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(dosya)).Contains("yenileme"));
+        Al(sunucu + "/test/sure?sn=5");   // yeni anahtarlar hep "bitmek uzere" gelir, her cagri yeniler
+        var s2 = new Sosyal(veri); s2.Ayarla(ayar);
+        Bak("oturum kapanip acilinca surer", s2.GirisVar && s2.Yokla(null).Result.ben != null);
+        var s3 = new Sosyal(veri); s3.Ayarla(new SosyalAyar { url = "https://baska.supabase.co", anahtar = "x" });
+        Bak("oturum baska sunucuya gonderilmez", !s3.GirisVar);
+
+        var s4 = new Sosyal(Path.Combine(kok, "sosyal4")); Directory.CreateDirectory(Path.Combine(kok, "sosyal4")); s4.Ayarla(ayar);
+        s4.Giris(tarayici, CancellationToken.None).Wait();
+        var hepsi = Enumerable.Range(0, 8).Select(i => s4.Yokla(null)).ToArray();
+        Bak("ayni anda sekiz cagri oturumu bozmaz", Hata(() => System.Threading.Tasks.Task.WaitAll(hepsi)) == null && s4.GirisVar);
+        Al(sunucu + "/test/bozuk?n=1");
+        Bak("sunucu bakimdayken oturum kalir", (Hata(() => s4.Yokla(null).Wait()) ?? "").StartsWith("LauncherHatasi") && s4.GirisVar && s4.Yokla(null).Result.ben != null);
+        s4.Ayarla(new SosyalAyar { url = sunucu, anahtar = "yanlis" });
+        Bak("anahtar yanlissa oturum silinmez", Hata(() => s4.Yokla(null).Wait()) != null && s4.GirisVar);
+        s4.Ayarla(ayar);
+        Al(sunucu + "/test/oturumlari-iptal");
+        Bak("iptal edilen oturum kapanir", (Hata(() => s4.Yokla(null).Wait()) ?? "").StartsWith("OturumBitti") && !s4.GirisVar && !File.Exists(Path.Combine(kok, "sosyal4", "oturum.dat")));
+        Al(sunucu + "/test/sure?sn=3600");
+        s4.Giris(tarayici, CancellationToken.None).Wait(); s4.Cikis().Wait();
+        Bak("cikis sunucuya da bildirilir", !s4.GirisVar && Al(sunucu + "/test/cagri").Contains("/auth/v1/logout?scope=local"));
+        Bak("yabanci avatar adresi yuklenmez", Sosyal.GecerliAvatar("https://cdn.discordapp.com/avatars/1/a.png") && !Sosyal.GecerliAvatar("https://cdn.discordapp.com.kotu.com/a.png") && !Sosyal.GecerliAvatar(null));
     }
 
     [STAThread]
@@ -131,6 +186,7 @@ static class Testler
         Bak("surum karsilastirma", Yardimci.YeniMi("1.10.0", "1.9.0") && !Yardimci.YeniMi("1.0.0", "1.0.0") && !Yardimci.YeniMi("1.0.0", "1.1.0"));
 
         TemaTestleri();
+        SosyalTestleri(a[2]);
 
         Console.WriteLine(gecti + " gecti, " + kaldi + " kaldi");
         return kaldi == 0 ? 0 : 1;
