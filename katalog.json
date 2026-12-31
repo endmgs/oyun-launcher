@@ -1,9 +1,9 @@
 {
   "launcher": {
-    "surum": "1.1.0",
-    "sha256": "6a6f34b6c8608207f4938023c49560d8b17e89b833a9c0a4a8293f5316d9df4b",
-    "boyut": 439296,
-    "url": "https://github.com/endmgs/oyun-launcher/releases/download/launcher-v1.1.0/EndmgsLauncher.exe"
+    "surum": "1.2.0",
+    "sha256": "0d3fd55476615c5686c44a3823ba6b4cff4372e13088f438cfdd7defa020e594",
+    "boyut": 186880,
+    "url": "https://github.com/endmgs/oyun-launcher/releases/download/launcher-v1.2.0/EndmgsLauncher.exe"
   },
   "oyunlar": [
     {
