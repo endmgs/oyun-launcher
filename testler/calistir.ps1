@@ -7,7 +7,7 @@ New-Item -ItemType Directory "$t\site" | Out-Null
 $port = Get-Random -Minimum 20000 -Maximum 40000
 $sunucu = $null
 try {
-    & "$fx\csc.exe" /nologo /codepage:65001 "/out:$t\test.exe" /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "$kok\src\Cekirdek.cs" "$PSScriptRoot\Testler.cs"
+    & "$fx\csc.exe" /nologo /codepage:65001 "/out:$t\test.exe" /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "/r:$fx\WPF\PresentationFramework.dll" "/r:$fx\WPF\PresentationCore.dll" "/r:$fx\WPF\WindowsBase.dll" /r:System.Xaml.dll "$kok\src\Cekirdek.cs" "$kok\src\Logo.cs" "$kok\src\Tema.cs" "$PSScriptRoot\Testler.cs"
     if ($LASTEXITCODE) { throw 'Testler derlenemedi.' }
     $sunucu = Start-Process python -ArgumentList "`"$PSScriptRoot\sunucu.py`"", $port, "`"$t\site`"" -PassThru -WindowStyle Hidden
     Start-Sleep -Milliseconds 1200

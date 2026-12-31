@@ -40,7 +40,6 @@ namespace EndmgsLauncher
         public string surum { get; set; }
         public string tarih { get; set; }
         public string gereksinim { get; set; }
-        public string vurgu { get; set; }          // #RRGGBB, oyunun rengi
         public string exe { get; set; }            // zip icindeki exe'nin yolu
         public string parametreler { get; set; }
         public string url { get; set; }
@@ -79,6 +78,8 @@ namespace EndmgsLauncher
         // Kaldirilan oyunun oynama suresi kaybolmasin.
         public Dictionary<string, double> eskiSureler { get; set; }
         public bool kurulumSoruldu { get; set; }
+        public bool oynaTemaRenginde { get; set; } // kapaliyken Oyna dugmesi yesil
+        public string tema { get; set; }           // hazir tema adi ya da #RRGGBB, bossa ilk tema
 
         public Durum()
         {

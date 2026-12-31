@@ -32,6 +32,11 @@ namespace EndmgsLauncher
             public DateTime Baslangic;
         }
 
+        class ListeSatiri
+        {
+            public TextBlock Ad, Durum;
+        }
+
         public readonly Window W;
         readonly Cekirdek cekirdek;
         Katalog katalog;
@@ -42,14 +47,16 @@ namespace EndmgsLauncher
         readonly Dictionary<string, AcikOyun> acik = new Dictionary<string, AcikOyun>();
         readonly Dictionary<string, string> hatalar = new Dictionary<string, string>();
         readonly HashSet<string> yarim = new HashSet<string>();
-        readonly Dictionary<string, TextBlock> listeDurumlari = new Dictionary<string, TextBlock>();
+        readonly Dictionary<string, ListeSatiri> satirlar = new Dictionary<string, ListeSatiri>();
         Action seritIsi;
         TaskCompletionSource<bool> onay;
 
         T Bul<T>(string ad) where T : class { return (T)W.FindName(ad); }
         TextBlock Yazi(string ad) { return Bul<TextBlock>(ad); }
         Button Tus(string ad) { return Bul<Button>(ad); }
-        Brush Firca(string ad) { return (Brush)W.Resources[ad]; }
+
+        // Tema degisince kendiliginden yenilenen firca.
+        static void Boya(FrameworkElement oge, DependencyProperty ozellik, string firca) { oge.SetResourceReference(ozellik, firca); }
 
         static void Goster(object oge, bool acikMi)
         {
@@ -65,12 +72,9 @@ namespace EndmgsLauncher
             var ikon = BitmapDecoder.Create(Assembly.GetExecutingAssembly().GetManifestResourceStream("ikon.ico"),
                 BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
             W.Icon = ikon.Frames.OrderByDescending(f => f.PixelWidth).First();
-            Bul<Image>("Amblem").Source = W.Icon;
-            Bul<Image>("BaslikSimgesi").Source = ikon.Frames.OrderBy(f => Math.Abs(f.PixelWidth - 24)).First();
-            var manzara = BitmapFrame.Create(Assembly.GetExecutingAssembly().GetManifestResourceStream("manzara.jpg"),
-                BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-            Bul<Border>("Manzara").Background = new ImageBrush(manzara) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Bottom };
-            KabarciklariBaslat();
+            Tema.Bul(cekirdek.Durum.tema).Uygula(W.Resources);
+            RenkleriDoldur();
+            Yazi("AltSurum").Text = "Sürüm " + Program.Surum;
 
             Tus("Kucult").Click += delegate { W.WindowState = WindowState.Minimized; };
             Tus("Buyut").Click += delegate { W.WindowState = W.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; };
@@ -90,6 +94,18 @@ namespace EndmgsLauncher
             Tus("KisayolTusu").Click += delegate { OyunKisayolu(); };
             Tus("KaldirTusu").Click += delegate { KaldirSor(); };
             Tus("TekrarTusu").Click += delegate { Yenile(); };
+            Tus("KutuphaneTusu").Click += delegate { AyarlariGoster(false); };
+            Tus("OzelRenkTusu").Click += delegate { OzelRenkSec(); };
+            var oynaRengi = Bul<CheckBox>("OynaTemaRenginde");
+            oynaRengi.IsChecked = cekirdek.Durum.oynaTemaRenginde;
+            RoutedEventHandler oynaRengiDegisti = delegate
+            {
+                cekirdek.Durum.oynaTemaRenginde = oynaRengi.IsChecked == true;
+                cekirdek.DurumKaydet();
+                DurumuCiz();
+            };
+            oynaRengi.Checked += oynaRengiDegisti;
+            oynaRengi.Unchecked += oynaRengiDegisti;
             Tus("AyarTusu").Click += delegate { AyarlariGoster(true); };
             Tus("KutuphaneSec").Click += delegate { KutuphaneDegistir(); };
             Tus("KutuphaneAc").Click += delegate { Directory.CreateDirectory(cekirdek.Kutuphane); KlasorAc(cekirdek.Kutuphane); };
@@ -118,36 +134,6 @@ namespace EndmgsLauncher
             Goster(Bul<ScrollViewer>("Sayfa"), false);
         }
 
-        // Arkada agir agir yukselen kabarciklar. Pencere one gelmedigi surece durur, oyundan guc calmaz.
-        void KabarciklariBaslat()
-        {
-            if (!SystemParameters.ClientAreaAnimation) return;
-            var kap = Bul<Canvas>("Kabarciklar");
-            var film = new Storyboard();
-            Timeline.SetDesiredFrameRate(film, 30);
-            double boy = SystemParameters.VirtualScreenHeight;
-            // soldan uzaklik, cap, tam yolun suresi (sn)
-            var olculer = new[] { new[] { 24.0, 46, 70 }, new[] { 92.0, 22, 52 }, new[] { 150.0, 64, 88 }, new[] { 205.0, 30, 61 }, new[] { 60.0, 34, 97 } };
-            for (int i = 0; i < olculer.Length; i++)
-            {
-                var o = olculer[i];
-                var img = new Image { Source = (ImageSource)W.Resources["Kabarcik"], Width = o[1], Height = o[1] };
-                kap.Children.Add(img);
-                var yuksel = new DoubleAnimation(boy, -o[1], TimeSpan.FromSeconds(o[2])) { RepeatBehavior = RepeatBehavior.Forever };
-                var salin = new DoubleAnimation(o[0] - 12, o[0] + 12, TimeSpan.FromSeconds(5 + i)) { RepeatBehavior = RepeatBehavior.Forever, AutoReverse = true, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
-                Storyboard.SetTarget(yuksel, img);
-                Storyboard.SetTargetProperty(yuksel, new PropertyPath(Canvas.TopProperty));
-                Storyboard.SetTarget(salin, img);
-                Storyboard.SetTargetProperty(salin, new PropertyPath(Canvas.LeftProperty));
-                film.Children.Add(yuksel);
-                film.Children.Add(salin);
-            }
-            film.Begin(W, true);
-            film.Seek(W, TimeSpan.FromSeconds(40), TimeSeekOrigin.BeginTime);   // acilista ekranda kabarcik olsun
-            W.Activated += delegate { film.Resume(W); };
-            W.Deactivated += delegate { film.Pause(W); };
-        }
-
         // ---- katalog ------------------------------------------------------------------
 
         async void Yenile() { await YenileAsync(); }
@@ -168,7 +154,9 @@ namespace EndmgsLauncher
                 cevrimici = false;
                 yeni = katalog ?? cekirdek.KayitliKatalog();
             }
-            Goster(Bul<Border>("BaglantiKutusu"), !cevrimici && yeni != null);
+            Yazi("BaglantiYazisi").Text = cevrimici ? "Çevrimiçi"
+                : yeni == null ? "İnternet yok" : "İnternet yok, kurulu oyunlarını oynayabilirsin";
+            Boya(Bul<System.Windows.Shapes.Rectangle>("BaglantiIsigi"), System.Windows.Shapes.Shape.FillProperty, cevrimici ? "Vurgu" : "Soluk");
 
             if (yeni == null || yeni.oyunlar.Count == 0)
             {
@@ -190,13 +178,15 @@ namespace EndmgsLauncher
         {
             var liste = Bul<ListBox>("Liste");
             string onceki = secili != null ? secili.id : null;
-            listeDurumlari.Clear();
+            satirlar.Clear();
             liste.Items.Clear();
+            Yazi("OyunSayisi").Text = "(" + katalog.oyunlar.Count + ")";
             foreach (var o in katalog.oyunlar)
             {
-                var resim = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(3), BorderBrush = Brushes.White, BorderThickness = new Thickness(2), Background = Firca("Kenar") };
+                var resim = new Border { Width = 34, Height = 34 };
+                Boya(resim, Border.BackgroundProperty, "Cerceve");
                 var ad = new TextBlock { Text = o.ad, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeights.SemiBold };
-                var durum = new TextBlock { FontSize = 12.5, Foreground = Firca("Soluk"), Margin = new Thickness(0, 1, 0, 0) };
+                var durum = new TextBlock { FontFamily = new FontFamily("Tahoma"), FontSize = 11.5, Margin = new Thickness(0, 1, 0, 0) };
                 var yazilar = new StackPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
                 yazilar.Children.Add(ad);
                 yazilar.Children.Add(durum);
@@ -206,7 +196,7 @@ namespace EndmgsLauncher
                 var oge = new ListBoxItem { Content = satir, Tag = o };
                 AutomationProperties.SetName(oge, o.ad);
                 liste.Items.Add(oge);
-                listeDurumlari[o.id] = durum;
+                satirlar[o.id] = new ListeSatiri { Ad = ad, Durum = durum };
                 KucukResimYukle(resim, o.kucukResim);
             }
             int sira = Math.Max(0, katalog.oyunlar.FindIndex(o => o.id == onceki));
@@ -247,11 +237,6 @@ namespace EndmgsLauncher
             bool ayniOyun = secili != null && secili.id == o.id;
             secili = o;
 
-            Color renk = Color.FromRgb(0xB3, 0x16, 0x0F);
-            try { if (!string.IsNullOrEmpty(o.vurgu)) renk = (Color)ColorConverter.ConvertFromString(o.vurgu); }
-            catch (FormatException) { }
-            W.Resources["VurguRengi"] = Color.FromArgb(0xE6, (byte)(renk.R * 0.25), (byte)(renk.G * 0.25), (byte)(renk.B * 0.25));
-
             Yazi("OyunAdi").Text = o.ad;
             Yazi("Slogan").Text = o.slogan ?? "";
             Yazi("Aciklama").Text = o.aciklama ?? "";
@@ -269,7 +254,7 @@ namespace EndmgsLauncher
             var kontroller = Bul<StackPanel>("Kontroller");
             kontroller.Children.Clear();
             foreach (var k in o.kontroller ?? new List<Kontrol>()) TusSatiri(kontroller, k.tus, k.eylem);
-            Goster(Bul<StackPanel>("KontrolKutusu"), kontroller.Children.Count > 0);
+            Goster(Bul<Border>("KontrolKutusu"), kontroller.Children.Count > 0);
 
             var yenilikler = Bul<StackPanel>("Yenilikler");
             yenilikler.Children.Clear();
@@ -289,7 +274,9 @@ namespace EndmgsLauncher
             var g = new Grid { Margin = new Thickness(0, 0, 0, 9) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(84) });
             g.ColumnDefinitions.Add(new ColumnDefinition());
-            g.Children.Add(new TextBlock { Text = sol, Foreground = Firca("Soluk"), TextWrapping = TextWrapping.Wrap });
+            var e = new TextBlock { Text = sol, TextWrapping = TextWrapping.Wrap };
+            Boya(e, TextBlock.ForegroundProperty, "Soluk");
+            g.Children.Add(e);
             var s = new TextBlock { Text = sag, TextWrapping = TextWrapping.Wrap };
             Grid.SetColumn(s, 1);
             g.Children.Add(s);
@@ -302,13 +289,15 @@ namespace EndmgsLauncher
             var g = new Grid { Margin = new Thickness(0, 0, 0, 6) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(84) });
             g.ColumnDefinitions.Add(new ColumnDefinition());
-            g.Children.Add(new Border
+            var kutu = new Border
             {
-                Background = Firca("TusZemin"), BorderBrush = Firca("Kenar"), BorderThickness = new Thickness(1, 1, 1, 2),
-                CornerRadius = new CornerRadius(4), Padding = new Thickness(8, 1, 8, 2), MinWidth = 28,
+                BorderThickness = new Thickness(1, 1, 1, 2), Padding = new Thickness(7, 1, 7, 2), MinWidth = 26,
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock { Text = tus, FontSize = 12.5, TextAlignment = TextAlignment.Center }
-            });
+                Child = new TextBlock { Text = tus, FontFamily = new FontFamily("Tahoma"), FontSize = 11.5, TextAlignment = TextAlignment.Center }
+            };
+            Boya(kutu, Border.BackgroundProperty, "Dugme");
+            Boya(kutu, Border.BorderBrushProperty, "Isik");
+            g.Children.Add(kutu);
             var s = new TextBlock { Text = eylem, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(s, 1);
             g.Children.Add(s);
@@ -341,7 +330,7 @@ namespace EndmgsLauncher
                 RenderOptions.SetBitmapScalingMode(kucuk, BitmapScalingMode.HighQuality);
                 var tus = new Button
                 {
-                    Style = (Style)W.Resources["Foto"], Margin = new Thickness(7),
+                    Style = (Style)W.Resources["Goruntu"], Margin = new Thickness(5),
                     Content = kucuk
                 };
                 AutomationProperties.SetName(tus, o.ad + " ekran görüntüsü " + (i + 1));
@@ -356,9 +345,35 @@ namespace EndmgsLauncher
 
         static string Sure(double saniye)
         {
-            if (saniye < 60) return "1 dakikadan az oynandı";
-            if (saniye < 3600) return (int)(saniye / 60) + " dakika oynandı";
-            return (saniye / 3600).ToString("0.0") + " saat oynandı";
+            if (saniye < 60) return "1 dakikadan az";
+            if (saniye < 3600) return (int)(saniye / 60) + " dakika";
+            return (saniye / 3600).ToString("0.0") + " saat";
+        }
+
+        static string Gun(string kayit)
+        {
+            DateTime t;
+            if (!DateTime.TryParse(kayit, out t)) return null;
+            int fark = (DateTime.Today - t.Date).Days;
+            return fark == 0 ? "Bugün" : fark == 1 ? "Dün"
+                : t.ToString(t.Year == DateTime.Today.Year ? "d MMMM" : "d MMMM yyyy", new System.Globalization.CultureInfo("tr-TR"));
+        }
+
+        // Kumanda cubugundaki "SON OYNAMA / Bugun" ikilileri.
+        void Istatistik(params string[] ikililer)
+        {
+            var kap = Bul<StackPanel>("Istatistik");
+            kap.Children.Clear();
+            for (int i = 0; i < ikililer.Length; i += 2)
+            {
+                if (string.IsNullOrEmpty(ikililer[i + 1])) continue;
+                var k = new StackPanel { Margin = new Thickness(0, 0, 34, 0) };
+                var ust = new TextBlock { Text = ikililer[i], FontFamily = new FontFamily("Tahoma"), FontSize = 11, FontWeight = FontWeights.Bold };
+                Boya(ust, TextBlock.ForegroundProperty, "Soluk");
+                k.Children.Add(ust);
+                k.Children.Add(new TextBlock { Text = ikililer[i + 1], FontSize = 15, Margin = new Thickness(0, 2, 0, 0) });
+                kap.Children.Add(k);
+            }
         }
 
         // Dugmeler, ilerleme ve liste durumu hep buradan cizilir.
@@ -367,15 +382,23 @@ namespace EndmgsLauncher
             if (katalog == null || secili == null) return;
             foreach (var o in katalog.oyunlar)
             {
-                TextBlock t;
-                if (!listeDurumlari.TryGetValue(o.id, out t)) continue;
+                ListeSatiri satir;
+                if (!satirlar.TryGetValue(o.id, out satir)) continue;
+                var t = satir.Durum;
                 var k = cekirdek.Kurulu(o.id);
-                if (inenId == o.id) t.Text = inis.Son.Toplam > 0 && inis.Son.Asama == "indiriliyor"
-                    ? "İndiriliyor %" + (int)(100.0 * inis.Son.Yapilan / inis.Son.Toplam) : "Kuruluyor";
+                bool yeniVar = k != null && Yardimci.YeniMi(o.surum, k.surum);
+                if (inenId == o.id) t.Text = IndirmeYazisi();
                 else if (acik.ContainsKey(o.id)) t.Text = "Oyun açık";
                 else if (k == null) t.Text = "Kurulu değil";
-                else t.Text = Yardimci.YeniMi(o.surum, k.surum) ? "Güncelleme var" : "Kurulu";
+                else t.Text = yeniVar ? "Güncelleme var" : "Kurulu";
+                Boya(t, TextBlock.ForegroundProperty, inenId == o.id || acik.ContainsKey(o.id) || yeniVar ? "Vurgu" : "Soluk");
+                Boya(satir.Ad, TextBlock.ForegroundProperty, k != null || inenId == o.id ? "Yazi" : "Soluk");
             }
+
+            var inen = inenId == null ? null : katalog.oyunlar.FirstOrDefault(x => x.id == inenId);
+            Yazi("AltIndirme").Text = inen == null ? "Süren indirme yok" : inen.ad + ": " + IndirmeYazisi().ToLower(new System.Globalization.CultureInfo("tr-TR"));
+            Goster(Bul<ProgressBar>("AltCubuk"), inen != null);
+            if (inen != null) Bul<ProgressBar>("AltCubuk").Value = Oran(inis.Son);
 
             var kurulu = cekirdek.Kurulu(secili.id);
             bool iniyor = inenId == secili.id;
@@ -385,7 +408,9 @@ namespace EndmgsLauncher
             ana.IsEnabled = !oynaniyor && !kaldiriliyor && (iniyor || kurulu != null || inenId == null);
 
             Goster(Bul<StackPanel>("IlerlemePaneli"), iniyor);
-            Goster(yan, !iniyor);
+            yan.Text = "";
+            Istatistik();
+            ana.Tag = null;
             Goster(Bul<StackPanel>("KuruluEylemler"), kurulu != null && !iniyor);
             Tus("KaldirTusu").IsEnabled = !oynaniyor && !kaldiriliyor;
 
@@ -400,19 +425,20 @@ namespace EndmgsLauncher
             else if (kurulu == null)
             {
                 ana.Content = yarim.Contains(secili.id) ? "Devam et" : "İndir";
-                yan.Text = inenId != null ? "Önce diğer indirmenin bitmesi gerekiyor."
-                    : secili.boyut > 0 ? Yardimci.Boyut(secili.boyut) + " indirilecek" : "";
+                if (inenId != null) yan.Text = "Önce diğer indirmenin bitmesi gerekiyor.";
+                else if (secili.boyut > 0) Istatistik("İNDİRME BOYUTU", Yardimci.Boyut(secili.boyut), "DİSKTE", Yardimci.Boyut(secili.kuruluBoyut));
             }
             else if (Yardimci.YeniMi(secili.surum, kurulu.surum) && inenId == null)
             {
                 ana.Content = "Güncelle";
-                yan.Text = kurulu.surum + " kurulu, " + secili.surum + " hazır\n" + Yardimci.Boyut(secili.boyut) + " indirilecek";
+                Istatistik("KURULU SÜRÜM", kurulu.surum, "YENİ SÜRÜM", secili.surum, "İNDİRME BOYUTU", Yardimci.Boyut(secili.boyut));
             }
             else
             {
                 ana.Content = "Oyna";
-                double s = cekirdek.OynananSaniye(secili.id);
-                yan.Text = kurulu.sonOynama == null ? "Kurulu ve hazır" : Sure(s);
+                ana.Tag = cekirdek.Durum.oynaTemaRenginde ? null : "oyna";
+                if (kurulu.sonOynama == null) Istatistik("SON OYNAMA", "Henüz oynanmadı");
+                else Istatistik("SON OYNAMA", Gun(kurulu.sonOynama), "OYNAMA SÜRESİ", Sure(cekirdek.OynananSaniye(secili.id)));
             }
 
             string hata;
@@ -421,13 +447,20 @@ namespace EndmgsLauncher
             Yazi("HataYazisi").Text = hata ?? "";
         }
 
+        static double Oran(Ilerleme i) { return i.Toplam > 0 ? (double)i.Yapilan / i.Toplam : 0; }
+
+        string IndirmeYazisi()
+        {
+            var i = inis.Son;
+            return i.Asama == "indiriliyor" ? "İndiriliyor %" + (int)(Oran(i) * 100)
+                : i.Asama == "dogrulaniyor" ? "Dosya denetleniyor" : "Kuruluyor %" + (int)(Oran(i) * 100);
+        }
+
         void IlerlemeCiz()
         {
             var i = inis.Son;
-            double oran = i.Toplam > 0 ? (double)i.Yapilan / i.Toplam : 0;
-            Bul<ProgressBar>("Cubuk").Value = oran;
-            Yazi("IlerlemeSol").Text = i.Asama == "indiriliyor" ? "İndiriliyor %" + (int)(oran * 100)
-                : i.Asama == "dogrulaniyor" ? "Dosya denetleniyor" : "Kuruluyor %" + (int)(oran * 100);
+            Bul<ProgressBar>("Cubuk").Value = Oran(i);
+            Yazi("IlerlemeSol").Text = IndirmeYazisi();
             Yazi("IlerlemeSag").Text = i.Asama != "indiriliyor" || i.Yapilan == 0 ? ""
                 : Yardimci.Boyut(i.Yapilan) + " / " + Yardimci.Boyut(i.Toplam) +
                   (i.Hiz > 0 ? "  " + (i.Hiz / 1048576).ToString("0.0") + " MB/sn" : "");
@@ -558,10 +591,49 @@ namespace EndmgsLauncher
         void AyarlariGoster(bool ac)
         {
             Goster(Bul<Border>("AyarSayfasi"), ac);
+            Tus("AyarTusu").Tag = ac ? "acik" : null;
+            Tus("KutuphaneTusu").Tag = ac ? null : "acik";
             if (!ac) return;
             Yazi("KutuphaneYolu").Text = cekirdek.Kutuphane;
             Yazi("SurumYazisi").Text = "Sürüm " + Program.Surum;
             Goster(Tus("KurTusuAyar"), !Kurulum.KuruluYerdenCalisiyor);
+        }
+
+        void TemaSec(Tema t)
+        {
+            t.Uygula(W.Resources);
+            cekirdek.Durum.tema = t.Id;
+            cekirdek.DurumKaydet();
+        }
+
+        void RenkleriDoldur()
+        {
+            var kap = Bul<WrapPanel>("Renkler");
+            kap.Children.Clear();
+            var simdiki = Tema.Bul(cekirdek.Durum.tema);
+            foreach (var t in Tema.Hazir.Contains(simdiki) ? Tema.Hazir : Tema.Hazir.Concat(new[] { simdiki }))
+            {
+                var tema = t;
+                var d = new RadioButton
+                {
+                    Style = (Style)W.Resources["Renk"], GroupName = "tema", Content = t.Ad, IsChecked = t == simdiki,
+                    Background = new SolidColorBrush(t.Cerceve), BorderBrush = new SolidColorBrush(t.Vurgu)
+                };
+                AutomationProperties.SetAutomationId(d, "Tema-" + (t.Id[0] == '#' ? "ozel" : t.Id));
+                d.Checked += delegate { TemaSec(tema); };
+                kap.Children.Add(d);
+            }
+        }
+
+        void OzelRenkSec()
+        {
+            var v = Tema.Bul(cekirdek.Durum.tema).Vurgu;
+            using (var d = new System.Windows.Forms.ColorDialog { FullOpen = true, Color = System.Drawing.Color.FromArgb(v.R, v.G, v.B) })
+            {
+                if (d.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+                TemaSec(Tema.Ozel(Color.FromRgb(d.Color.R, d.Color.G, d.Color.B)));
+                RenkleriDoldur();
+            }
         }
 
         void KutuphaneDegistir()

@@ -48,7 +48,7 @@ powershell -ExecutionPolicy Bypass -File derle.ps1
 powershell -ExecutionPolicy Bypass -File testler\calistir.ps1
 ```
 
-Görünüm (Windows 7 / Frutiger Aero) `src/Ana.xaml` içindedir. Arkadaki manzarayı ve simgeyi `araclar/Gorunum.cs` çizer, değiştirince `araclar\gorunum.ps1` ile yeniden üretip derle. Katalogdaki `vurgu` rengi oyunun afişinin alt kısmını boyar.
+Görünüm `src/Ana.xaml` içindedir: çerçeve 2009 Steam'i, oyun sayfası 2019 Steam kütüphanesi gibi. Renklerin hepsi `src/Tema.cs` içinden gelir; hazır temalar oradaki listede birer satırdır (çerçeve rengi, vurgu rengi). Logo `src/Logo.cs` içinde çizilir, değiştirince `araclar\ikon.ps1` ile simgeyi yeniden üretip derle.
 
 Derleme Windows'un içindeki C# derleyicisini kullanır. O derleyici C# 5'te kaldığı için `$"..."` ve `?.` gibi yeni yazımlar çalışmaz. Testler ve yayınlama betiği Python ister, yayınlama için ayrıca `gh` ile GitHub'a giriş yapılmış olmalı.
 

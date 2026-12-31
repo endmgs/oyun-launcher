@@ -4,6 +4,8 @@ using System.IO.Compression;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Threading;
+using System.Windows;
+using System.Windows.Media;
 using EndmgsLauncher;
 
 static class Testler
@@ -30,6 +32,39 @@ static class Testler
         return new Oyun { id = id, ad = id, surum = surum, exe = "oyun.exe", url = taban + yol + Path.GetFileName(zip), sha256 = sha, boyut = new FileInfo(zip).Length };
     }
 
+    // Temanin en dusuk yazi karsitligi (WCAG): yazilar cerceve ve sayfada, beyaz yazi ana dugmede.
+    static double EnDusuk(Tema t)
+    {
+        var r = new ResourceDictionary();
+        t.Uygula(r);
+        Func<string, Color> renk = ad => ((SolidColorBrush)r[ad]).Color;
+        double en = Tema.Karsitlik(Colors.White, ((GradientBrush)r["Ana"]).GradientStops[0].Color);
+        foreach (var yazi in new[] { "Yazi", "Soluk", "Vurgu" })
+            foreach (var zemin in new[] { "Cerceve", "Liste", "Panel", "Sayfa" })
+                en = Math.Min(en, Tema.Karsitlik(renk(yazi), renk(zemin)));
+        return en;
+    }
+
+    static void TemaTestleri()
+    {
+        Bak("hazir temalarda yazilar okunur", Tema.Hazir.All(t => EnDusuk(t) >= 4.5));
+        double en = 99;
+        for (int r = 0; r <= 255; r += 51) for (int g = 0; g <= 255; g += 51) for (int b = 0; b <= 255; b += 51)
+            en = Math.Min(en, EnDusuk(Tema.Ozel(Color.FromRgb((byte)r, (byte)g, (byte)b))));
+        Bak("secilen her renkte yazilar okunur (en dusuk " + en.ToString("0.00") + ")", en >= 4.5);
+        var rnd = new Random(1); bool ayni = true;
+        for (int i = 0; i < 500; i++)
+        {
+            var c = Color.FromRgb((byte)rnd.Next(256), (byte)rnd.Next(256), (byte)rnd.Next(256));
+            double h, s, l; Tema.Ayir(c, out h, out s, out l); var d = Tema.Hsl(h, s, l);
+            ayni &= Math.Abs(c.R - d.R) <= 1 && Math.Abs(c.G - d.G) <= 1 && Math.Abs(c.B - d.B) <= 1;
+        }
+        Bak("renk cevrimi geri donuyor", ayni);
+        Bak("tema kaydi geri okunur, bozuksa ilk tema", Tema.Bul(Tema.Ozel(Colors.Teal).Id).Vurgu == Tema.Ozel(Colors.Teal).Vurgu
+            && Tema.Bul("mor").Id == "mor" && Tema.Bul(null) == Tema.Hazir[0] && Tema.Bul("#bozuk") == Tema.Hazir[0] && Tema.Bul("yok") == Tema.Hazir[0]);
+    }
+
+    [STAThread]
     static int Main(string[] a)
     {
         kok = Path.GetFullPath(a[0]); site = Path.Combine(kok, "site"); taban = a[1];
@@ -94,6 +129,8 @@ static class Testler
         File.WriteAllText(Path.Combine(c.VeriKlasoru, "durum.json"), "{bozuk");
         Bak("bozuk durum dosyasi acilisi engellemez", yeni("veri").Durum != null && File.Exists(Path.Combine(c.VeriKlasoru, "durum.json.bozuk")));
         Bak("surum karsilastirma", Yardimci.YeniMi("1.10.0", "1.9.0") && !Yardimci.YeniMi("1.0.0", "1.0.0") && !Yardimci.YeniMi("1.0.0", "1.1.0"));
+
+        TemaTestleri();
 
         Console.WriteLine(gecti + " gecti, " + kaldi + " kaldi");
         return kaldi == 0 ? 0 : 1;
