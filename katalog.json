@@ -1,0 +1,82 @@
+{
+  "launcher": {
+    "surum": "1.0.0",
+    "sha256": "66411e4ca04f990a96c739f2705313c81d27a16aa8bec15d2bffede85383c58c",
+    "boyut": 98304,
+    "url": "https://github.com/endmgs/oyun-launcher/releases/download/launcher-v1.0.0/EndmgsLauncher.exe"
+  },
+  "oyunlar": [
+    {
+      "id": "sessiz-konak",
+      "ad": "Sessiz Konak",
+      "slogan": "Ön kapı arkandan kilitlendi. Konaktan çıkmanın bir yolunu bul.",
+      "aciklama": "Kasım 1987, Kaz Dağları'nın kuzey yamaçları. Üç haftadır Yaylacık köyünden altı kişi kayıp ve hepsinin son görüldüğü yer aynı: ormanın derinliklerindeki Karaca Konağı. Komiser Deniz Aydın olarak içeri giriyorsun.\n\nPS1 dönemini andıran grafiklerle birinci şahıs bir hayatta kalma korkusu. Mermini idareli kullan, kafaya nişan al, kapıları arkandan kapat. Yakmadığın cesetler daha tehlikeli olarak geri kalkar.",
+      "tur": "Hayatta kalma, korku",
+      "surum": "1.0.0",
+      "tarih": "2026-10-16",
+      "gereksinim": "Windows 64-bit, OpenGL 3.3",
+      "vurgu": "#B3160F",
+      "exe": "SessizKonak.exe",
+      "parametreler": "",
+      "url": "https://github.com/endmgs/oyun-launcher/releases/download/sessiz-konak-v1.0.0/sessiz-konak-1.0.0.zip",
+      "sha256": "8f8f88a95f4d3540344442d98bc258a9682030496bd2bf52f4058f217989a2d2",
+      "boyut": 35742089,
+      "kuruluBoyut": 98686556,
+      "arkaplan": "gorseller/sessiz-konak/arkaplan.jpg",
+      "kucukResim": "gorseller/sessiz-konak/kucuk.jpg",
+      "goruntuler": [
+        "gorseller/sessiz-konak/1.jpg",
+        "gorseller/sessiz-konak/2.jpg",
+        "gorseller/sessiz-konak/3.jpg",
+        "gorseller/sessiz-konak/4.jpg"
+      ],
+      "kontroller": [
+        {
+          "tus": "W A S D",
+          "eylem": "Yürü"
+        },
+        {
+          "tus": "Shift",
+          "eylem": "Koş"
+        },
+        {
+          "tus": "Sağ tık",
+          "eylem": "Nişan al"
+        },
+        {
+          "tus": "Sol tık",
+          "eylem": "Ateş et"
+        },
+        {
+          "tus": "R",
+          "eylem": "Şarjör değiştir"
+        },
+        {
+          "tus": "Q",
+          "eylem": "Hızlı dön"
+        },
+        {
+          "tus": "E",
+          "eylem": "Etkileşim"
+        },
+        {
+          "tus": "Tab",
+          "eylem": "Envanter"
+        },
+        {
+          "tus": "1 / 2",
+          "eylem": "Silah seç"
+        },
+        {
+          "tus": "F",
+          "eylem": "Fener"
+        },
+        {
+          "tus": "Esc",
+          "eylem": "Duraklat"
+        }
+      ],
+      "yenilikler": []
+    }
+  ]
+}
