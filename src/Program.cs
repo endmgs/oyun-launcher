@@ -21,7 +21,7 @@ namespace EndmgsLauncher
 {
     public static class Program
     {
-        public const string Surum = "1.0.0";
+        public const string Surum = "1.1.0";
         public const string VarsayilanKatalog = "https://raw.githubusercontent.com/endmgs/oyun-launcher/main/katalog.json";
 
         static Mutex tekKopya;

@@ -65,7 +65,12 @@ namespace EndmgsLauncher
             var ikon = BitmapDecoder.Create(Assembly.GetExecutingAssembly().GetManifestResourceStream("ikon.ico"),
                 BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
             W.Icon = ikon.Frames.OrderByDescending(f => f.PixelWidth).First();
-            Bul<Image>("Amblem").Source = ikon.Frames.OrderBy(f => Math.Abs(f.PixelWidth - 48)).First();
+            Bul<Image>("Amblem").Source = W.Icon;
+            Bul<Image>("BaslikSimgesi").Source = ikon.Frames.OrderBy(f => Math.Abs(f.PixelWidth - 24)).First();
+            var manzara = BitmapFrame.Create(Assembly.GetExecutingAssembly().GetManifestResourceStream("manzara.jpg"),
+                BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+            Bul<Border>("Manzara").Background = new ImageBrush(manzara) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Bottom };
+            KabarciklariBaslat();
 
             Tus("Kucult").Click += delegate { W.WindowState = WindowState.Minimized; };
             Tus("Buyut").Click += delegate { W.WindowState = W.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; };
@@ -99,12 +104,6 @@ namespace EndmgsLauncher
             Tus("OnayEvet").Click += delegate { OnayBitir(true); };
             Tus("OnayHayir").Click += delegate { OnayBitir(false); };
             Bul<Grid>("Isikkutusu").MouseLeftButtonUp += delegate { Goster(Bul<Grid>("Isikkutusu"), false); };
-            Bul<ScrollViewer>("Sayfa").ScrollChanged += delegate(object s, ScrollChangedEventArgs e)
-            {
-                // Asagi inince arka plan kararsin, yazilar okunakli kalsin.
-                Bul<UIElement>("KaydirmaPerdesi").Opacity = Math.Min(0.9, e.VerticalOffset / 260);
-                Bul<UIElement>("UstPerde").Opacity = Math.Min(1, Math.Max(0, (e.VerticalOffset - 120) / 60));
-            };
             W.PreviewKeyDown += delegate(object s, KeyEventArgs e)
             {
                 if (e.Key == Key.Escape)
@@ -117,6 +116,36 @@ namespace EndmgsLauncher
             W.Closing += Kapaniyor;
             W.Loaded += delegate { Yenile(); };
             Goster(Bul<ScrollViewer>("Sayfa"), false);
+        }
+
+        // Arkada agir agir yukselen kabarciklar. Pencere one gelmedigi surece durur, oyundan guc calmaz.
+        void KabarciklariBaslat()
+        {
+            if (!SystemParameters.ClientAreaAnimation) return;
+            var kap = Bul<Canvas>("Kabarciklar");
+            var film = new Storyboard();
+            Timeline.SetDesiredFrameRate(film, 30);
+            double boy = SystemParameters.VirtualScreenHeight;
+            // soldan uzaklik, cap, tam yolun suresi (sn)
+            var olculer = new[] { new[] { 24.0, 46, 70 }, new[] { 92.0, 22, 52 }, new[] { 150.0, 64, 88 }, new[] { 205.0, 30, 61 }, new[] { 60.0, 34, 97 } };
+            for (int i = 0; i < olculer.Length; i++)
+            {
+                var o = olculer[i];
+                var img = new Image { Source = (ImageSource)W.Resources["Kabarcik"], Width = o[1], Height = o[1] };
+                kap.Children.Add(img);
+                var yuksel = new DoubleAnimation(boy, -o[1], TimeSpan.FromSeconds(o[2])) { RepeatBehavior = RepeatBehavior.Forever };
+                var salin = new DoubleAnimation(o[0] - 12, o[0] + 12, TimeSpan.FromSeconds(5 + i)) { RepeatBehavior = RepeatBehavior.Forever, AutoReverse = true, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
+                Storyboard.SetTarget(yuksel, img);
+                Storyboard.SetTargetProperty(yuksel, new PropertyPath(Canvas.TopProperty));
+                Storyboard.SetTarget(salin, img);
+                Storyboard.SetTargetProperty(salin, new PropertyPath(Canvas.LeftProperty));
+                film.Children.Add(yuksel);
+                film.Children.Add(salin);
+            }
+            film.Begin(W, true);
+            film.Seek(W, TimeSpan.FromSeconds(40), TimeSeekOrigin.BeginTime);   // acilista ekranda kabarcik olsun
+            W.Activated += delegate { film.Resume(W); };
+            W.Deactivated += delegate { film.Pause(W); };
         }
 
         // ---- katalog ------------------------------------------------------------------
@@ -139,7 +168,7 @@ namespace EndmgsLauncher
                 cevrimici = false;
                 yeni = katalog ?? cekirdek.KayitliKatalog();
             }
-            Goster(Yazi("BaglantiYazisi"), !cevrimici && yeni != null);
+            Goster(Bul<Border>("BaglantiKutusu"), !cevrimici && yeni != null);
 
             if (yeni == null || yeni.oyunlar.Count == 0)
             {
@@ -165,10 +194,10 @@ namespace EndmgsLauncher
             liste.Items.Clear();
             foreach (var o in katalog.oyunlar)
             {
-                var resim = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(3), Background = Firca("Cizgi") };
+                var resim = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(3), BorderBrush = Brushes.White, BorderThickness = new Thickness(2), Background = Firca("Kenar") };
                 var ad = new TextBlock { Text = o.ad, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeights.SemiBold };
                 var durum = new TextBlock { FontSize = 12.5, Foreground = Firca("Soluk"), Margin = new Thickness(0, 1, 0, 0) };
-                var yazilar = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                var yazilar = new StackPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
                 yazilar.Children.Add(ad);
                 yazilar.Children.Add(durum);
                 var satir = new DockPanel();
@@ -221,7 +250,7 @@ namespace EndmgsLauncher
             Color renk = Color.FromRgb(0xB3, 0x16, 0x0F);
             try { if (!string.IsNullOrEmpty(o.vurgu)) renk = (Color)ColorConverter.ConvertFromString(o.vurgu); }
             catch (FormatException) { }
-            W.Resources["Vurgu"] = new SolidColorBrush(renk);
+            W.Resources["VurguRengi"] = Color.FromArgb(0xE6, (byte)(renk.R * 0.25), (byte)(renk.G * 0.25), (byte)(renk.B * 0.25));
 
             Yazi("OyunAdi").Text = o.ad;
             Yazi("Slogan").Text = o.slogan ?? "";
@@ -239,14 +268,14 @@ namespace EndmgsLauncher
 
             var kontroller = Bul<StackPanel>("Kontroller");
             kontroller.Children.Clear();
-            foreach (var k in o.kontroller ?? new List<Kontrol>()) Satir(kontroller, k.tus, k.eylem);
+            foreach (var k in o.kontroller ?? new List<Kontrol>()) TusSatiri(kontroller, k.tus, k.eylem);
             Goster(Bul<StackPanel>("KontrolKutusu"), kontroller.Children.Count > 0);
 
             var yenilikler = Bul<StackPanel>("Yenilikler");
             yenilikler.Children.Clear();
             Yazi("YenilikBasligi").Text = o.surum + " sürümündeki yenilikler";
             foreach (var y in o.yenilikler ?? new List<string>())
-                yenilikler.Children.Add(new TextBlock { Text = y, TextWrapping = TextWrapping.Wrap, Foreground = Firca("Soluk"), Margin = new Thickness(0, 0, 0, 6) });
+                yenilikler.Children.Add(new TextBlock { Text = y, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) });
             Goster(Bul<StackPanel>("YenilikKutusu"), yenilikler.Children.Count > 0);
 
             ArkaplanYukle(o, !ayniOyun);
@@ -258,7 +287,7 @@ namespace EndmgsLauncher
         {
             if (string.IsNullOrEmpty(sag)) return;
             var g = new Grid { Margin = new Thickness(0, 0, 0, 9) };
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(84) });
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.Children.Add(new TextBlock { Text = sol, Foreground = Firca("Soluk"), TextWrapping = TextWrapping.Wrap });
             var s = new TextBlock { Text = sag, TextWrapping = TextWrapping.Wrap };
@@ -267,15 +296,34 @@ namespace EndmgsLauncher
             hedef.Children.Add(g);
         }
 
+        void TusSatiri(Panel hedef, string tus, string eylem)
+        {
+            if (string.IsNullOrEmpty(tus) || string.IsNullOrEmpty(eylem)) return;
+            var g = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(84) });
+            g.ColumnDefinitions.Add(new ColumnDefinition());
+            g.Children.Add(new Border
+            {
+                Background = Firca("TusZemin"), BorderBrush = Firca("Kenar"), BorderThickness = new Thickness(1, 1, 1, 2),
+                CornerRadius = new CornerRadius(4), Padding = new Thickness(8, 1, 8, 2), MinWidth = 28,
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock { Text = tus, FontSize = 12.5, TextAlignment = TextAlignment.Center }
+            });
+            var s = new TextBlock { Text = eylem, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(s, 1);
+            g.Children.Add(s);
+            hedef.Children.Add(g);
+        }
+
         async void ArkaplanYukle(Oyun o, bool belir)
         {
-            var img = Bul<Image>("Arkaplan");
-            if (belir) img.Source = null;
+            var afis = Bul<Border>("Arkaplan");
+            if (belir) afis.Background = null;
             var r = await ResimAl(o.arkaplan, 0);
             if (secili != o || r == null) return;
-            img.Source = r;
+            afis.Background = new ImageBrush(r) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top };
             if (belir && SystemParameters.ClientAreaAnimation)
-                img.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(450)));
+                afis.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(450)));
         }
 
         async void GoruntuleriYukle(Oyun o)
@@ -293,7 +341,7 @@ namespace EndmgsLauncher
                 RenderOptions.SetBitmapScalingMode(kucuk, BitmapScalingMode.HighQuality);
                 var tus = new Button
                 {
-                    Style = (Style)W.Resources["Duz"], Height = double.NaN, Padding = new Thickness(0), Margin = new Thickness(5),
+                    Style = (Style)W.Resources["Foto"], Margin = new Thickness(7),
                     Content = kucuk
                 };
                 AutomationProperties.SetName(tus, o.ad + " ekran görüntüsü " + (i + 1));

@@ -48,6 +48,8 @@ powershell -ExecutionPolicy Bypass -File derle.ps1
 powershell -ExecutionPolicy Bypass -File testler\calistir.ps1
 ```
 
+Görünüm (Windows 7 / Frutiger Aero) `src/Ana.xaml` içindedir. Arkadaki manzarayı ve simgeyi `araclar/Gorunum.cs` çizer, değiştirince `araclar\gorunum.ps1` ile yeniden üretip derle. Katalogdaki `vurgu` rengi oyunun afişinin alt kısmını boyar.
+
 Derleme Windows'un içindeki C# derleyicisini kullanır. O derleyici C# 5'te kaldığı için `$"..."` ve `?.` gibi yeni yazımlar çalışmaz. Testler ve yayınlama betiği Python ister, yayınlama için ayrıca `gh` ile GitHub'a giriş yapılmış olmalı.
 
 Ayrı bir veri klasörü ve katalogla denemek için: `EndmgsLauncher.exe --veri C:\deneme --katalog http://127.0.0.1:8000/katalog.json`
